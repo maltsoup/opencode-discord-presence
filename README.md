@@ -26,18 +26,63 @@ Claude Sonnet 4.5 · Build
 
 - OpenCode V2.
 - The **Discord desktop app** running on the same machine. Rich Presence does not work through the Discord web client.
-- Nothing else — no bot token, no npm package to install at runtime.
+- No Discord bot token, native modules, or runtime npm dependencies.
 
 ## Install
 
-Add the plugin to your global or project `opencode.json(c)`. Configuration reloads live, so no restart is needed after saving.
+OpenCode V2 can install the plugin directly from this repository. No build step or npm publish is needed.
+
+### One command (recommended)
+
+```sh
+opencode plugin add github:maltsoup/opencode-discord-presence#main
+```
+
+This adds the plugin to your global config (`~/.config/opencode/opencode.jsonc`). The `#main` suffix follows the latest main branch, and OpenCode keeps it updated automatically. Start the Discord desktop app; OpenCode reloads plugins without a restart.
+
+Update manually with `opencode plugin update`, or remove it with:
+
+```sh
+opencode plugin remove github:maltsoup/opencode-discord-presence#main
+```
+
+### Installer script
+
+The installer runs the same command and prints setup notes.
+
+macOS / Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.ps1 | iex
+```
+
+Both installers accept `--uninstall` / `-Uninstall`.
+
+### Manual configuration
+
+Add the plugin directly to `~/.config/opencode/opencode.jsonc`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["github:maltsoup/opencode-discord-presence#main"]
+}
+```
+
+To pass options, use the object form:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
     {
-      "package": "/absolute/path/to/opencode-discord-presence",
+      "package": "github:maltsoup/opencode-discord-presence#main",
       "options": {
         "showSessionTitle": false
       }
@@ -48,7 +93,7 @@ Add the plugin to your global or project `opencode.json(c)`. Configuration reloa
 
 Global config lives at `~/.config/opencode/opencode.jsonc`. A project config can live in `opencode.jsonc` or `.opencode/opencode.jsonc`.
 
-You can also copy this directory into `.opencode/plugins/opencode-discord-presence`; local plugin directories there are discovered automatically. Using the `plugins` entry is recommended because it also lets you pass options.
+For local development, replace `package` with the absolute path to this repository, or copy it to `.opencode/plugins/opencode-discord-presence`.
 
 ### Use your own Discord application (optional)
 
@@ -67,7 +112,7 @@ No bot user or token is required.
 {
   "plugins": [
     {
-      "package": "/absolute/path/to/opencode-discord-presence",
+      "package": "github:maltsoup/opencode-discord-presence#main",
       "options": {
         "clientId": "123456789012345678",
         "largeImageKey": "opencode",
@@ -100,7 +145,7 @@ All options are optional.
 | --- | --- | --- | --- |
 | `enabled` | boolean | `true` | Turn the plugin off without removing it. |
 | `clientId` | string \| false | community app | Discord Application ID. `false` or `""` disables Discord entirely. |
-| `debug` | boolean | `false` | Log connection and event details to the OpenCode server log. |
+| `debug` | boolean | `false` | Log connection and event details to the OpenCode server output. |
 | `showProject` | boolean | `true` | Show a project label in presences. |
 | `projectLabel` | string | — | Fixed project name. Overrides the folder basename. |
 | `hiddenProjectLabel` | string | `"a project"` | Text used for `{project}` when `showProject` is false but a template still references it. |
@@ -154,7 +199,7 @@ Unknown variables become empty. Template segments separated by `·` with empty v
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
     {
-      "package": "/absolute/path/to/opencode-discord-presence",
+      "package": "github:maltsoup/opencode-discord-presence#main",
       "options": {
         "detailsTemplate": "{activity} · {project}",
         "stateTemplate": "{model} · {usage}",
@@ -179,11 +224,11 @@ Unknown variables become empty. Template segments separated by `·` with empty v
 
 ## Privacy
 
-The plugin only reads coarse session metadata and event types. It never reads or transmits:
+The plugin only gathers coarse session metadata and event types. It never sends any of the following to Discord:
 
 - prompt or message text;
 - tool inputs or outputs;
-- file names or file paths;
+- absolute file paths;
 - shell commands;
 - model responses.
 
@@ -203,7 +248,7 @@ IPC sockets are auto-detected from `XDG_RUNTIME_DIR`, `/run/user/<uid>`, Flatpak
 
 - Make sure the Discord **desktop app** is running and you are logged in.
 - The Discord web client cannot serve Rich Presence.
-- Enable `debug` and check the OpenCode server log for `[discord-presence]` messages.
+- Enable `debug` and check the OpenCode server output for `[discord-presence]` messages. When using the desktop app, run `opencode` from a terminal if you need to see plugin console output.
 - Try restarting Discord after OpenCode.
 - On Linux, confirm a socket exists: `ls /run/user/$(id -u)/discord-ipc-*`. For Flatpak Discord, try setting `socketPath` to `$XDG_RUNTIME_DIR/app/com.discordapp.Discord/discord-ipc-0`.
 
