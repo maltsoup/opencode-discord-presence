@@ -125,5 +125,5 @@ absolute path shown above):
   }
 
 See https://github.com/${REPO}#configuration for all options.
-Uninstall with: sh install.sh --uninstall
+Uninstall: re-run this installer with --uninstall, or remove the folder above.
 EOF

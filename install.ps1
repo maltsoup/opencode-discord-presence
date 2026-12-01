@@ -111,4 +111,4 @@ Write-Host '    ]'
 Write-Host '  }'
 Write-Host ""
 Write-Host "See https://github.com/$Repo#configuration for all options."
-Write-Host "Uninstall with: .\install.ps1 -Uninstall"
+Write-Host "Uninstall: re-run this installer with -Uninstall, or remove the folder above."
