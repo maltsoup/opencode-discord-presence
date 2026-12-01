@@ -7,6 +7,8 @@ import type { Logger, ModelRef, PresenceEvent, SessionMeta } from "./types.js"
 const PLUGIN_ID = "opencode-discord-presence"
 
 const EVENT_TYPES = [
+  "model.updated",
+  "agent.updated",
   "session.created",
   "session.viewed",
   "session.renamed",
@@ -66,9 +68,9 @@ export default {
 
     const refreshModels = async () => {
       try {
-        const list = await ctx.model.list()
+        const result = await ctx.model.list()
         models.clear()
-        for (const model of list) {
+        for (const model of result.data) {
           if (!model || typeof model.providerID !== "string" || typeof model.name !== "string") continue
           if (typeof model.id === "string") models.set(`${model.providerID}/${model.id}`, model.name)
           if (typeof model.modelID === "string") {
@@ -82,9 +84,9 @@ export default {
 
     const refreshAgents = async () => {
       try {
-        const list = await ctx.agent.list()
+        const result = await ctx.agent.list()
         agents.clear()
-        for (const agent of list) {
+        for (const agent of result.data) {
           if (!agent || typeof agent.id !== "string") continue
           if (typeof agent.name === "string" && agent.name.trim()) agents.set(agent.id, agent.name.trim())
         }
@@ -94,6 +96,13 @@ export default {
     }
 
     await Promise.allSettled([refreshModels(), refreshAgents()])
+    // Providers may still be initializing when the plugin loads, so refresh
+    // once more after startup and whenever the registries change.
+    const lateRefresh = setTimeout(() => {
+      void refreshModels()
+      void refreshAgents()
+    }, 3_000)
+    lateRefresh.unref?.()
 
     const getSession = async (sessionID: string): Promise<SessionMeta | undefined> => {
       try {
@@ -136,6 +145,14 @@ export default {
       try {
         for await (const event of ctx.event.subscribe({ types: EVENT_TYPES, signal: controller.signal })) {
           try {
+            if (event.type === "model.updated") {
+              void refreshModels()
+              continue
+            }
+            if (event.type === "agent.updated") {
+              void refreshAgents()
+              continue
+            }
             await presence.handle(event as PresenceEvent)
           } catch (error) {
             logger.debug("Failed to handle an OpenCode event:", error)
@@ -148,6 +165,7 @@ export default {
 
     logger.debug(`Enabled in ${ctx.location?.directory ?? process.cwd()}.`)
     return () => {
+      clearTimeout(lateRefresh)
       controller.abort()
       presence.dispose()
       client.stop()

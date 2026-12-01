@@ -22,10 +22,10 @@ export interface PluginContext {
     }): AsyncIterable<PresenceEvent>
   }
   readonly model: {
-    list(): Promise<readonly ModelInfo[]>
+    list(): Promise<ModelListResult>
   }
   readonly agent: {
-    list(): Promise<readonly AgentInfo[]>
+    list(): Promise<AgentListResult>
   }
   readonly session: {
     get(input: { sessionID: string }): Promise<SessionInfo>
@@ -42,6 +42,15 @@ export interface ModelInfo {
 export interface AgentInfo {
   id: string
   name?: string
+}
+
+/** The V2 list APIs wrap their arrays in a `data` field. */
+export interface ModelListResult {
+  data: readonly ModelInfo[]
+}
+
+export interface AgentListResult {
+  data: readonly AgentInfo[]
 }
 
 export interface SessionInfo {
