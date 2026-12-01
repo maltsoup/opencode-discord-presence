@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Install OpenCode Discord Presence for OpenCode V2.
+  Install OpenCode Discord Presence into OpenCode's global plugin folder.
 
 .EXAMPLE
   irm https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.ps1 | iex
@@ -33,64 +33,76 @@ if ([string]::IsNullOrWhiteSpace($Branch)) {
   }
 }
 
-$Spec = "github:$Repo#$Branch"
-
-if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
-  Write-Host "OpenCode was not found on PATH." -ForegroundColor Red
-  Write-Host ""
-  Write-Host "Install OpenCode V2 first:"
-  Write-Host "  https://opencode.ai/docs"
-  Write-Host ""
-  Write-Host "Then run this installer again."
-  exit 1
+$ConfigHome = if ($env:XDG_CONFIG_HOME) {
+  $env:XDG_CONFIG_HOME
+} else {
+  Join-Path $HOME ".config"
 }
 
-$Version = (& opencode --version 2>$null | Select-Object -First 1)
-if ($Version -and $Version -notmatch "v2\.") {
-  Write-Host "Warning: this plugin targets OpenCode V2; found: $Version" -ForegroundColor Yellow
-}
+$PluginDir = Join-Path $ConfigHome "opencode\plugins\opencode-discord-presence"
 
 if ($Uninstall) {
-  & opencode plugin remove $Spec
-  if ($LASTEXITCODE -eq 0) {
-    Write-Host ""
-    Write-Host "OpenCode Discord Presence was removed."
+  if (Test-Path -LiteralPath $PluginDir) {
+    Remove-Item -LiteralPath $PluginDir -Recurse -Force
+    Write-Host "Removed $PluginDir"
   } else {
-    Write-Host ""
-    Write-Host "Could not remove $Spec automatically." -ForegroundColor Yellow
-    Write-Host "It may not be installed, or it may have been added with a different spec."
-    Write-Host "Check $HOME\.config\opencode\opencode.json(c)."
+    Write-Host "OpenCode Discord Presence is not installed at $PluginDir"
   }
+
+  Write-Host ""
+  Write-Host "If you added a plugins entry for this folder, remove it from $HOME\.config\opencode\opencode.json(c)."
   exit 0
 }
 
-Write-Host "Installing $Spec ..."
-& opencode plugin add $Spec
-if ($LASTEXITCODE -ne 0) {
-  Write-Host ""
-  Write-Host "Installation failed." -ForegroundColor Red
-  Write-Host ""
-  Write-Host "Try running the command directly:"
-  Write-Host "  opencode plugin add $Spec"
-  Write-Host ""
-  Write-Host "If it still fails, check your network connection and Git installation."
-  exit $LASTEXITCODE
+$Url = "https://github.com/$Repo/archive/refs/heads/$Branch.zip"
+$Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("opencode-discord-presence-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
+
+try {
+  $Archive = Join-Path $Tmp "plugin.zip"
+  Write-Host "Downloading $Url ..."
+  $ProgressPreference = "SilentlyContinue"
+  Invoke-WebRequest -Uri $Url -OutFile $Archive -UseBasicParsing
+  Expand-Archive -LiteralPath $Archive -DestinationPath $Tmp -Force
+
+  $Extracted = Get-ChildItem -LiteralPath $Tmp -Directory | Select-Object -First 1
+  if (
+    -not $Extracted -or
+    -not (Test-Path -LiteralPath (Join-Path $Extracted.FullName "package.json")) -or
+    -not (Test-Path -LiteralPath (Join-Path $Extracted.FullName "src\index.ts"))
+  ) {
+    throw "The downloaded archive does not look like OpenCode Discord Presence."
+  }
+
+  $Parent = Split-Path -Parent $PluginDir
+  New-Item -ItemType Directory -Path $Parent -Force | Out-Null
+  if (Test-Path -LiteralPath $PluginDir) {
+    Remove-Item -LiteralPath $PluginDir -Recurse -Force
+  }
+  Move-Item -LiteralPath $Extracted.FullName -Destination $PluginDir
+} finally {
+  Remove-Item -LiteralPath $Tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+$JsonPath = $PluginDir.Replace("\", "/")
+
 Write-Host ""
-Write-Host "OpenCode Discord Presence is installed."
+Write-Host "Installed OpenCode Discord Presence to:"
+Write-Host "  $PluginDir"
+Write-Host ""
+Write-Host "OpenCode discovers plugins in this folder automatically, so no config edit is required."
 Write-Host ""
 Write-Host "Next steps:"
 Write-Host "  1. Start the Discord desktop app (the web client is not enough)."
-Write-Host "  2. OpenCode reloads plugins automatically. Restart it if the presence does not appear."
-Write-Host "  3. Configure options in $HOME\.config\opencode\opencode.jsonc."
+Write-Host "  2. Reload or restart OpenCode if the presence does not appear."
+Write-Host "  3. Re-run this installer to update."
 Write-Host ""
-Write-Host "Example:"
+Write-Host "To set options, add this to $HOME\.config\opencode\opencode.jsonc (use the absolute path shown above):"
 Write-Host ""
 Write-Host '  {'
 Write-Host '    "plugins": ['
 Write-Host '      {'
-Write-Host "        `"package`": `"$Spec`","
+Write-Host "        `"package`": `"$JsonPath`","
 Write-Host '        "options": {'
 Write-Host '          "showSessionTitle": false'
 Write-Host '        }'

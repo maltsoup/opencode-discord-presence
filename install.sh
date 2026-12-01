@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Install OpenCode Discord Presence with OpenCode's plugin manager.
+# Standalone installer for OpenCode Discord Presence.
+# Downloads the plugin into OpenCode's global plugin folder.
 #
 #   curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.sh | sh
 #
@@ -9,7 +10,9 @@ set -eu
 
 REPO="${OPENCODE_DISCORD_REPO:-maltsoup/opencode-discord-presence}"
 BRANCH="${OPENCODE_DISCORD_BRANCH:-main}"
-SPEC="github:${REPO}#${BRANCH}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:-}/.config}"
+PLUGIN_DIR="${CONFIG_HOME}/opencode/plugins/opencode-discord-presence"
+ARCHIVE_URL="https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz"
 
 usage() {
   cat <<EOF
@@ -22,12 +25,18 @@ Usage:
 
 Environment:
   OPENCODE_DISCORD_REPO    GitHub repository (default: ${REPO})
-  OPENCODE_DISCORD_BRANCH  Branch to follow (default: ${BRANCH})
+  OPENCODE_DISCORD_BRANCH  Branch to install (default: ${BRANCH})
+  XDG_CONFIG_HOME          OpenCode config directory (default: ~/.config)
 
-The plugin is added to your global OpenCode configuration with:
-  opencode plugin add ${SPEC}
+The plugin is installed to:
+  ${PLUGIN_DIR}
 EOF
 }
+
+if [ -z "${XDG_CONFIG_HOME:-}" ] && [ -z "${HOME:-}" ]; then
+  echo "HOME is not set; cannot locate the OpenCode config directory." >&2
+  exit 1
+fi
 
 UNINSTALL=0
 for arg in "$@"; do
@@ -42,71 +51,72 @@ for arg in "$@"; do
   esac
 done
 
-if ! command -v opencode >/dev/null 2>&1; then
-  cat >&2 <<EOF
-OpenCode was not found on PATH.
-
-Install OpenCode V2 first:
-  https://opencode.ai/docs
-
-Then run this installer again.
-EOF
-  exit 1
-fi
-
-VERSION="$(opencode --version 2>/dev/null || true)"
-case "$VERSION" in
-  *v2.*) ;;
-  "")
-    echo "Warning: could not determine the OpenCode version. This plugin requires V2." >&2
-    ;;
-  *)
-    echo "Warning: this plugin targets OpenCode V2; found: $VERSION" >&2
-    ;;
-esac
-
 if [ "$UNINSTALL" -eq 1 ]; then
-  if opencode plugin remove "$SPEC"; then
-    echo
-    echo "OpenCode Discord Presence was removed."
+  if [ -d "$PLUGIN_DIR" ]; then
+    rm -rf "$PLUGIN_DIR"
+    echo "Removed ${PLUGIN_DIR}"
   else
-    echo
-    echo "Could not remove ${SPEC} automatically." >&2
-    echo "It may not be installed, or it may have been added with a different spec." >&2
-    echo "Check ~/.config/opencode/opencode.json(c)." >&2
+    echo "OpenCode Discord Presence is not installed at ${PLUGIN_DIR}"
   fi
+
+  echo
+  echo "If you added a plugins entry for this folder, remove it from ~/.config/opencode/opencode.json(c)."
   exit 0
 fi
 
-echo "Installing ${SPEC} ..."
-if ! opencode plugin add "$SPEC"; then
-  cat >&2 <<EOF
-
-Installation failed.
-
-Try running the command directly:
-  opencode plugin add ${SPEC}
-
-If it still fails, check your network connection and Git installation.
-EOF
+if ! command -v curl >/dev/null 2>&1; then
+  echo "curl is required to download the plugin." >&2
   exit 1
 fi
 
-cat <<EOF
+if ! command -v tar >/dev/null 2>&1; then
+  echo "tar is required to extract the plugin." >&2
+  exit 1
+fi
 
-OpenCode Discord Presence is installed.
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/opencode-discord-presence.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+
+echo "Downloading ${ARCHIVE_URL} ..."
+curl -fsSL "$ARCHIVE_URL" -o "$TMP/plugin.tar.gz"
+mkdir -p "$TMP/extract"
+tar -xzf "$TMP/plugin.tar.gz" -C "$TMP/extract"
+
+SRC=""
+for entry in "$TMP/extract"/*; do
+  if [ -d "$entry" ]; then
+    SRC="$entry"
+    break
+  fi
+done
+
+if [ -z "$SRC" ] || [ ! -f "$SRC/package.json" ] || [ ! -f "$SRC/src/index.ts" ]; then
+  echo "The downloaded archive does not look like OpenCode Discord Presence." >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$PLUGIN_DIR")"
+rm -rf "$PLUGIN_DIR"
+mv "$SRC" "$PLUGIN_DIR"
+
+cat <<EOF
+Installed OpenCode Discord Presence to:
+  ${PLUGIN_DIR}
+
+OpenCode discovers plugins in this folder automatically, so no config edit is required.
 
 Next steps:
   1. Start the Discord desktop app (the web client is not enough).
-  2. OpenCode reloads plugins automatically. Restart it if the presence does not appear.
-  3. Configure options in ~/.config/opencode/opencode.jsonc.
+  2. Reload or restart OpenCode if the presence does not appear.
+  3. Re-run this installer to update.
 
-Example:
+To set options, add this to ~/.config/opencode/opencode.jsonc (use the
+absolute path shown above):
 
   {
     "plugins": [
       {
-        "package": "${SPEC}",
+        "package": "${PLUGIN_DIR}",
         "options": {
           "showSessionTitle": false
         }

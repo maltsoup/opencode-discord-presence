@@ -48,7 +48,7 @@ opencode plugin remove github:maltsoup/opencode-discord-presence#main
 
 ### Installer script
 
-The installer runs the same command and prints setup notes.
+The installer downloads the latest version into OpenCode's global plugin folder. It does not require the `opencode` CLI, so it also works with the desktop app.
 
 macOS / Linux:
 
@@ -62,7 +62,24 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.ps1 | iex
 ```
 
-Both installers accept `--uninstall` / `-Uninstall`.
+It installs to `~/.config/opencode/plugins/opencode-discord-presence`, which OpenCode discovers automatically. Re-run the installer to update, or pass `--uninstall` / `-Uninstall` to remove it.
+
+To set options with a script install, add a `plugins` entry that points at the installed folder. OpenCode still loads the plugin once:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "/home/you/.config/opencode/plugins/opencode-discord-presence",
+      "options": {
+        "showSessionTitle": false
+      }
+    }
+  ]
+}
+```
+
+Use the absolute path printed by the installer; `~` is not expanded inside JSON.
 
 ### Manual configuration
 
