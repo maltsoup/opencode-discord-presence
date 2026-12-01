@@ -52,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/
 opencode plugin add github:maltsoup/opencode-discord-presence#main
 ```
 
-The scripts install to `~/.config/opencode/plugins/opencode-discord-presence`, which OpenCode discovers automatically. The CLI option adds the plugin to your global config (`~/.config/opencode/opencode.jsonc`) and follows the `main` branch, so OpenCode keeps it updated automatically.
+The scripts install to `~/.config/opencode/plugins/opencode-discord-presence` (`%USERPROFILE%\.config\opencode\plugins\opencode-discord-presence` on Windows), which OpenCode discovers automatically. The CLI option adds the plugin to your global config (`~/.config/opencode/opencode.jsonc`) and follows the `main` branch, so OpenCode keeps it updated automatically.
 
 Start the Discord desktop app. OpenCode reloads plugins without a restart; restart it if the presence does not appear.
 
@@ -102,7 +102,7 @@ To set options with a script install, add a `plugins` entry that points at the i
 }
 ```
 
-Use the absolute path printed by the installer; `~` is not expanded inside JSON.
+Use the absolute path printed by the installer; `~` is not expanded inside JSON. On Windows, use the forward-slash path printed by the installer, for example `C:/Users/you/.config/opencode/plugins/opencode-discord-presence`.
 
 ### Manual configuration
 
