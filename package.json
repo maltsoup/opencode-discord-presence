@@ -1,0 +1,30 @@
+{
+  "name": "opencode-discord-presence",
+  "version": "0.1.0",
+  "description": "Discord Rich Presence for OpenCode — show your active session, model, and task in Discord.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "discord",
+    "discord-rpc",
+    "rich-presence"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  }
+}
