@@ -9,6 +9,8 @@ Thinking · my-project
 Claude Sonnet 4.5 · Build
 ```
 
+**Quick install:** [Windows](#windows-powershell-51) · [macOS / Linux](#macos--linux) · [OpenCode CLI](#opencode-cli-any-platform)
+
 ## Features
 
 - Live activity state: thinking, responding, using tools, waiting for permission, compacting, retrying, failed, and idle.
@@ -30,39 +32,60 @@ Claude Sonnet 4.5 · Build
 
 ## Install
 
-OpenCode V2 can install the plugin directly from this repository. No build step or npm publish is needed.
+Pick one option. The install scripts download the plugin into OpenCode's global plugin folder and do not require the `opencode` CLI.
 
-### One command (recommended)
-
-```sh
-opencode plugin add github:maltsoup/opencode-discord-presence#main
-```
-
-This adds the plugin to your global config (`~/.config/opencode/opencode.jsonc`). The `#main` suffix follows the latest main branch, and OpenCode keeps it updated automatically. Start the Discord desktop app; OpenCode reloads plugins without a restart.
-
-Update manually with `opencode plugin update`, or remove it with:
-
-```sh
-opencode plugin remove github:maltsoup/opencode-discord-presence#main
-```
-
-### Installer script
-
-The installer downloads the latest version into OpenCode's global plugin folder. It does not require the `opencode` CLI, so it also works with the desktop app.
-
-macOS / Linux:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.sh | sh
-```
-
-Windows (PowerShell):
+### Windows (PowerShell 5.1+)
 
 ```powershell
 irm https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.ps1 | iex
 ```
 
-It installs to `~/.config/opencode/plugins/opencode-discord-presence`, which OpenCode discovers automatically. Re-run the installer to update, or pass `--uninstall` / `-Uninstall` to remove it.
+### macOS / Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.sh | sh
+```
+
+### OpenCode CLI (any platform)
+
+```sh
+opencode plugin add github:maltsoup/opencode-discord-presence#main
+```
+
+The scripts install to `~/.config/opencode/plugins/opencode-discord-presence`, which OpenCode discovers automatically. The CLI option adds the plugin to your global config (`~/.config/opencode/opencode.jsonc`) and follows the `main` branch, so OpenCode keeps it updated automatically.
+
+Start the Discord desktop app. OpenCode reloads plugins without a restart; restart it if the presence does not appear.
+
+### Update and uninstall
+
+**Windows**
+
+```powershell
+# Update
+irm https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.ps1 | iex
+
+# Uninstall
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.ps1))) -Uninstall
+```
+
+**macOS / Linux**
+
+```sh
+# Update
+curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.sh | sh
+
+# Uninstall
+curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/main/install.sh | sh -s -- --uninstall
+```
+
+**OpenCode CLI**
+
+```sh
+opencode plugin update
+opencode plugin remove github:maltsoup/opencode-discord-presence#main
+```
+
+### Installer options
 
 To set options with a script install, add a `plugins` entry that points at the installed folder. OpenCode still loads the plugin once:
 

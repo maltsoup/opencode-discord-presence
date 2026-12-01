@@ -39,7 +39,9 @@ $ConfigHome = if ($env:XDG_CONFIG_HOME) {
   Join-Path $HOME ".config"
 }
 
-$PluginDir = Join-Path $ConfigHome "opencode\plugins\opencode-discord-presence"
+$ConfigDir = Join-Path $ConfigHome "opencode"
+$PluginDir = Join-Path (Join-Path $ConfigDir "plugins") "opencode-discord-presence"
+$ConfigFileHint = Join-Path $ConfigDir "opencode.json(c)"
 
 if ($Uninstall) {
   if (Test-Path -LiteralPath $PluginDir) {
@@ -50,7 +52,7 @@ if ($Uninstall) {
   }
 
   Write-Host ""
-  Write-Host "If you added a plugins entry for this folder, remove it from $HOME\.config\opencode\opencode.json(c)."
+  Write-Host "If you added a plugins entry for this folder, remove it from $ConfigFileHint."
   exit 0
 }
 
@@ -69,7 +71,7 @@ try {
   if (
     -not $Extracted -or
     -not (Test-Path -LiteralPath (Join-Path $Extracted.FullName "package.json")) -or
-    -not (Test-Path -LiteralPath (Join-Path $Extracted.FullName "src\index.ts"))
+    -not (Test-Path -LiteralPath (Join-Path (Join-Path $Extracted.FullName "src") "index.ts"))
   ) {
     throw "The downloaded archive does not look like OpenCode Discord Presence."
   }
@@ -97,7 +99,7 @@ Write-Host "  1. Start the Discord desktop app (the web client is not enough)."
 Write-Host "  2. Reload or restart OpenCode if the presence does not appear."
 Write-Host "  3. Re-run this installer to update."
 Write-Host ""
-Write-Host "To set options, add this to $HOME\.config\opencode\opencode.jsonc (use the absolute path shown above):"
+Write-Host "To set options, add this to $ConfigFileHint (use the absolute path shown above):"
 Write-Host ""
 Write-Host '  {'
 Write-Host '    "plugins": ['
