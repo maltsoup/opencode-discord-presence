@@ -17,6 +17,14 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# GitHub requires TLS 1.2. Windows PowerShell 5.1 can still default to an
+# older protocol on some systems.
+try {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+} catch {
+  # PowerShell 7 handles TLS itself; ignore if the type is unavailable.
+}
+
 if ([string]::IsNullOrWhiteSpace($Repo)) {
   $Repo = if ($env:OPENCODE_DISCORD_REPO) {
     $env:OPENCODE_DISCORD_REPO
