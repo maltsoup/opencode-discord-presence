@@ -52,6 +52,8 @@ curl -fsSL https://raw.githubusercontent.com/maltsoup/opencode-discord-presence/
 opencode plugin add github:maltsoup/opencode-discord-presence#main
 ```
 
+The installers are also available as [`install.ps1`](install.ps1) and [`install.sh`](install.sh).
+
 The scripts install to `~/.config/opencode/plugins/opencode-discord-presence` (`%USERPROFILE%\.config\opencode\plugins\opencode-discord-presence` on Windows), which OpenCode discovers automatically. The CLI option adds the plugin to your global config (`~/.config/opencode/opencode.jsonc`) and follows the `main` branch, so OpenCode keeps it updated automatically.
 
 Start the Discord desktop app. OpenCode reloads plugins without a restart; restart it if the presence does not appear.
