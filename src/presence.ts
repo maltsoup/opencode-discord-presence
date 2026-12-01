@@ -123,6 +123,14 @@ export class Presence {
         return
       }
 
+      case "session.moved": {
+        const state = this.stateFor(sessionID, event)
+        const directory = isObject(data.location) ? data.location.directory : undefined
+        if (typeof directory === "string") state.directory = directory
+        if (this.isActive(state)) this.render()
+        return
+      }
+
       case "session.model.selected": {
         const state = this.stateFor(sessionID)
         const model = asModelRef(data.model)
@@ -349,6 +357,7 @@ export class Presence {
         return
       }
 
+      case "session.step.failed":
       case "session.execution.failed": {
         const state = this.stateFor(sessionID, event)
         if (!this.isActive(state)) return
